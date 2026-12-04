@@ -4,7 +4,7 @@ A Windows desktop app with a **human typing rhythm**, automatic focus capture an
 
 ## Run
 
-Double-click **`HumanTyper.exe`**. The window uses the Microsoft Edge WebView2 Runtime.
+Human Typer runs on Windows and requires the Microsoft Edge WebView2 Runtime. Use the source commands below to run it from a checkout. To create `HumanTyper.exe`, follow the [build instructions](#development). If you already have a built copy, double-click the executable to launch it.
 
 Only one copy of Human Typer can run on a Windows system at a time, including
 copies with different executable names or version numbers. Launch it again to
