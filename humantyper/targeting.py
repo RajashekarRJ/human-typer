@@ -42,7 +42,7 @@ REMOTE_SHIFT_SETTLE = 0.015
 JUMP_SHIFT_SETTLE = 0.055
 VK_LSHIFT = 0xA0
 KEYBOARD_STATE = ctypes.c_ubyte * 256
-ANYDESK_BACKGROUND_ISSUE = "For AnyDesk Background mode, start receiving in Human Typer on the remote PC and use an AnyDesk TCP tunnel."
+ANYDESK_BACKGROUND_ISSUE = "Background mode does not support AnyDesk. Select a compatible local app."
 ENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
 
@@ -223,7 +223,7 @@ class BackgroundSink:
     The physical keyboard and modifiers are independent of this sink.
     """
 
-    def __init__(self, target: WindowTarget, *, native_only: bool = False):
+    def __init__(self, target: WindowTarget):
         self.target = target
         self.hwnd = target.input_window()
         self.identity = _identity(self.hwnd)
@@ -231,8 +231,6 @@ class BackgroundSink:
             raise BackgroundInputUnavailable("This text field does not support Background mode.")
         window_class = _window_text(self.hwnd, class_name=True).casefold()
         self._enter_char = window_class == "edit" or window_class.startswith("richedit")
-        if native_only and not self._enter_char:
-            raise BackgroundInputUnavailable("Select a native text editor such as Notepad before starting Remote typing.")
 
     def _validate(self) -> None:
         if (not self.target.valid() or not user32.IsWindow(self.hwnd)

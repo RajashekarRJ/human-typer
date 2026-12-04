@@ -30,7 +30,6 @@ from .hotkeys import HotkeyListener, validate as validate_hotkey
 from .keyboard import KeyboardSink, own_window_is_foreground
 from .ldplayer import LDPlayerBackgroundSink, ldplayer_console
 from .profiles import BUILTIN_PROFILES, ProfileStore
-from .remote_draft import DraftReceiver, send_draft
 from .runner import PreviewSink, TypingSession, estimate_session_seconds
 from .targeting import (
     ANYDESK_BACKGROUND_ISSUE, BackgroundInputUnavailable, BackgroundSink, ChromiumBackgroundSink, JumpDesktopBackgroundSink,
@@ -196,7 +195,6 @@ class Controller:
         self._window_minimized = False
         self._tray_hint_shown = False
         self._shutdown_done = False
-        self._draft_receiver: DraftReceiver | None = None
 
     # -- events to the page -----------------------------------------------------
 
@@ -289,7 +287,6 @@ class Controller:
         with self.lock:
             if self.session:
                 return {"ok": False, "message": "Stop typing before changing the target."}
-            self.stop_receiving_drafts()
             self._jump_target = self._jump_input = None
             if not token:
                 self.target = None
@@ -303,53 +300,6 @@ class Controller:
             if description.get("jumpDesktop"):
                 self._jump_target = target
             return {"ok": True, "target": description}
-
-    def receiver_state(self) -> dict:
-        with self.lock:
-            receiver = self._draft_receiver
-            return {"code": receiver.code if receiver and receiver.active else ""}
-
-    def stop_receiving_drafts(self) -> None:
-        with self.lock:
-            receiver, self._draft_receiver = self._draft_receiver, None
-            if receiver:
-                receiver.close()
-
-    def start_receiving_drafts(self) -> dict:
-        with self.lock:
-            if existing := self.receiver_state()["code"]:
-                return {"ok": True, "code": existing}
-            if (not self.running or self.session or self.store.settings["delivery_mode"] != "background"
-                    or not self.target or self.target.background_issue()):
-                return {"ok": False, "message": "Select a local text editor in Background mode before receiving."}
-            try:
-                sink = BackgroundSink(self.target, native_only=True)
-                sink.acquire()
-            except (OSError, RuntimeError) as exc:
-                return {"ok": False, "message": str(exc)}
-
-            def accept(text: str) -> str:
-                with self.lock:
-                    if self._draft_receiver is not receiver or not receiver.active or not self.running:
-                        return "Receiving has ended on the remote PC."
-                    if self.session or self.preview:
-                        return "Human Typer is busy on the remote PC."
-                    try:
-                        sink.acquire()
-                    except (OSError, RuntimeError) as exc:
-                        return str(exc)
-                    result = self.start(text, pinned_sink=sink)
-                    if result["ok"]:
-                        self.push(kind="remoteDraft", text=text)
-                        return ""
-                    return result.get("message", "There is no text to type.")
-
-            try:
-                receiver = DraftReceiver(accept)
-            except OSError:
-                return {"ok": False, "message": "Could not listen on TCP port 47762 on this PC."}
-            self._draft_receiver = receiver
-            return {"ok": True, "code": receiver.code}
 
     def _remember_jump_input(self) -> None:
         with self.lock:
@@ -431,18 +381,16 @@ class Controller:
         return float(st["start_delay"]), bool(st["minimize_on_start"])
 
     def start(self, text: str | None = None, values: dict | None = None, via_hotkey: bool = False,
-              *, focus_target_id: str | None = None, pinned_sink: BackgroundSink | None = None) -> dict:
+              *, focus_target_id: str | None = None) -> dict:
         with self.lock:
             if self.session:
                 return {"ok": False}
-            st = self.store.settings
-            mode = st["delivery_mode"]
-            if pinned_sink is not None and (mode != "background" or self.target != pinned_sink.target):
-                return {"ok": False, "message": "The destination changed on the remote PC. Start receiving again."}
             if text is not None:
                 self.doc_text = text
             if values is not None:
                 self.doc_values = values
+            st = self.store.settings
+            mode = st["delivery_mode"]
             focus_target = None
             if focus_target_id is not None:
                 if (mode != "background" or not self.target or self.target.token != focus_target_id
@@ -450,7 +398,7 @@ class Controller:
                     return {"ok": False, "message": "Select the destination window again before using Focus mode."}
                 focus_target = self.target
                 mode = "foreground"
-            clean, offsets = normalize(self.doc_text, pinned_sink is None and self._trim_indent())
+            clean, offsets = normalize(self.doc_text, self._trim_indent())
             if not clean.strip() and (mode != "background" or "\n" not in clean):
                 self.set_status("idle", "Nothing to type", "Paste or write some text first.", "wait")
                 return {"ok": False}
@@ -473,10 +421,7 @@ class Controller:
             # that auto-indent. Background delivery cannot safely manipulate
             # that keyboard state, so it sends the source text literally.
             code_mode = st["input_mode"] == "code" and mode == "foreground"
-            if pinned_sink is not None:
-                sink = pinned_sink
-                delay, minimize = float(st["start_delay"]), False
-            elif mode == "background":
+            if mode == "background":
                 jump = is_jump_desktop(self.target)
                 chromium = not jump and is_chromium(self.target)
                 telegram = not jump and not chromium and is_telegram(self.target)
@@ -799,7 +744,6 @@ class Controller:
             return
         self._shutdown_done = True
         self.running = False
-        self.stop_receiving_drafts()
         session, preview = self.session, self.preview
         self.stop()
         self.stop_preview()
@@ -934,29 +878,6 @@ class Api:
 
     def start_focus_target(self, target_id: str, text: str, values: dict) -> dict:
         return self._c.start(text, values, focus_target_id=target_id)
-
-    def draft_receiver_state(self) -> dict:
-        return self._c.receiver_state()
-
-    def receive_drafts(self) -> dict:
-        return self._c.start_receiving_drafts()
-
-    def stop_receiving_drafts(self) -> dict:
-        self._c.stop_receiving_drafts()
-        return self._c.receiver_state()
-
-    def send_remote_draft(self, target_id: str, code: str, text: str) -> dict:
-        with self._c.lock:
-            target = self._c.target
-            if (not target or target.token != target_id or not target.valid() or self._c.session
-                    or self._c.store.settings["delivery_mode"] != "background"
-                    or not is_anydesk_window(target.hwnd, target.pid, target.title)):
-                return {"ok": False, "message": "Select the AnyDesk session in Background mode."}
-        try:
-            send_draft(code, text)
-        except (OSError, ValueError) as exc:
-            return {"ok": False, "message": str(exc)}
-        return {"ok": True}
 
     def toggle(self) -> None:
         self._c.toggle()

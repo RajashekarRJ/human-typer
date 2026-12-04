@@ -1,3 +1,3 @@
 """Human Typer: types text with real key presses and a human rhythm."""
 
-__version__ = "5.1.3"
+__version__ = "5.1.4"
