@@ -2,6 +2,16 @@
 
 A Windows desktop app with a **human typing rhythm**, automatic focus capture and background text delivery for compatible applications.
 
+## Screenshots
+
+### Typing workspace
+
+![Human Typer drafting sample text for Notepad in Background mode, with a typing profile selected](docs/screenshots/typing-workspace.png)
+
+### Typing profiles
+
+![Human Typer's Natural typing profile with a rhythm chart and controls for speed, variability, and key holds](docs/screenshots/typing-profiles.png)
+
 ## Run
 
 Human Typer runs on Windows and requires the Microsoft Edge WebView2 Runtime. Use the source commands below to run it from a checkout. To create `HumanTyper.exe`, follow the [build instructions](#development). If you already have a built copy, double-click the executable to launch it.
