@@ -45,7 +45,7 @@ This works with compatible native text controls. Human Typer reports **Backgroun
 
 **Jump Desktop:** In Background mode, first select the Jump Desktop session in Human Typer, then click the destination field in that session once before starting. Human Typer queues key-down and key-up messages to that session's captured Windows input window. Keep the viewer open and unminimized, and use matching keyboard layouts. Try a short sample in an empty editor to confirm that your version of Jump Desktop forwards the keys.
 
-**AnyDesk and remote Notepad:** Run the same Human Typer build on both PCs. On the remote PC, select Notepad in **Background text**, click its text field once, and choose **Settings → Remote typing → Start receiving** in Human Typer. Set up an AnyDesk **Forward** TCP tunnel from local port `47762` to remote host `127.0.0.1`, port `47762`. On the local PC, select the AnyDesk session in **Background text**, enter the remote receiving code, and click **Send to remote PC**. Human Typer on the remote PC runs the draft using its selected profile and lets you pause or stop the run there. Receiving is limited to the selected native text field and expires after 10 minutes.
+**AnyDesk:** Background typing through AnyDesk is unsupported. Use a compatible local app as the Background mode target.
 
 **Discord and Chromium:** Click the composer once, then start in **Background text**. Keep the same conversation or tab selected. Use a separate app while it runs, as another window from the same Chromium process can share the target’s input queue. You can minimize Human Typer while it types. If you minimize the destination, restore it from the taskbar to continue from the pending character.
 
