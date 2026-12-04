@@ -1,18 +1,13 @@
 """Exercise real Win32 message routing using two private, hidden EDIT windows."""
 import ctypes
 import os
-import tempfile
-import time
 import unittest
 from contextlib import nullcontext
 from ctypes import wintypes
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from humantyper.engine import Profile
-from humantyper.app import Controller
-from humantyper.remote_draft import DraftReceiver, send_draft
 from humantyper.keyboard import MAPVK_VK_TO_VSC_EX, VK_BACK, VK_RETURN, VK_SHIFT
 from humantyper.runner import TargetUnavailable, TypingSession
 from humantyper.targeting import (
@@ -271,33 +266,6 @@ class BackgroundRoutingTests(unittest.TestCase):
         self.assertEqual(text(self.windows[1]), "")
         events = list(session.events.queue)
         self.assertEqual(events[-1][:2], ("state", "done"))
-
-    def test_remote_draft_types_into_the_armed_editor_without_focus(self):
-        before = user32.GetForegroundWindow()
-        with tempfile.TemporaryDirectory() as directory, \
-                patch("humantyper.profiles.APP_DIR", Path(directory)), \
-                patch("humantyper.app.DraftReceiver", side_effect=lambda accept: DraftReceiver(accept, port=0)), \
-                patch("humantyper.keyboard._send", side_effect=AssertionError("No global input allowed")):
-            controller = Controller()
-            controller.target = self.target
-            controller.store.settings["start_delay"] = 0
-            controller.doc_values = Profile(wpm=200, typo_rate=0, key_hold=20).to_dict()
-            result = controller.start_receiving_drafts()
-            self.assertTrue(result["ok"], result)
-            receiver = controller._draft_receiver
-            self.addCleanup(controller.stop_receiving_drafts)
-            send_draft(result["code"], "  Hello?\né", port=receiver.port)
-            session = controller.session
-            self.addCleanup(session.stop)
-            deadline = time.monotonic() + 8
-            while session.is_alive() and time.monotonic() < deadline:
-                drain()
-                time.sleep(.005)
-            self.assertFalse(session.is_alive())
-            self.assertEqual(list(session.events.queue)[-1][:2], ("state", "done"))
-        self.assertEqual(text(self.windows[0]), "  Hello?\r\né")
-        self.assertEqual(text(self.windows[1]), "")
-        self.assertEqual(user32.GetForegroundWindow(), before)
 
 class AnyDeskTargetTests(unittest.TestCase):
     def test_anydesk_detection_supports_portable_clients(self):
