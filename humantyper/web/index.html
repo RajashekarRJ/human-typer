@@ -214,9 +214,6 @@ input[type=range]:disabled { opacity: .45; cursor: default; }
 #targetHint[data-tone="warning"] { color: var(--caution); }
 .target-guidance { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .target-guidance [hidden] { display: none !important; }
-.remote-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.remote-code { width: 170px; max-width: 100%; padding: 7px 9px; border: 1px solid var(--divider); border-radius: 5px; background: var(--layer); color: var(--text); }
-.remote-code[hidden] { display: none; }
 .target-row [hidden] { display: none !important; }
 .target-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .target-row .combo { flex: 1; min-width: 200px; max-width: 100%; height: 34px; }
@@ -379,10 +376,6 @@ input[type=range]:disabled { opacity: .45; cursor: default; }
           </div>
           <div class="target-guidance">
             <div class="caption" id="targetHint">Choose one application window.</div>
-            <form class="remote-controls" id="remoteSend" hidden>
-              <input class="remote-code" id="remoteSendCode" type="password" autocomplete="off" aria-label="Receiving code" placeholder="Receiving code" required maxlength="32">
-              <button class="btn accent" type="submit" id="remoteSendBtn">Send to remote PC</button>
-            </form>
             <button type="button" class="btn subtle" id="focusTargetBtn" hidden>Use Focus mode for this run</button>
           </div>
         </div>
@@ -749,14 +742,6 @@ function buildControls() {
       <div class="card setting">${G(0xE72C)}<div class="text"><div>Reset shortcuts</div><div class="caption">Go back to F8 (show/hide), F9 (typing) and F10 (stop)</div></div>
         <div class="ctrl"><button class="btn wide" id="hkReset">Reset</button></div></div>
     </div>
-    <div class="section">Remote typing</div>
-    <div class="card setting">
-      <div class="text"><div>Receive drafts</div><div class="caption" id="remoteReceiveStatus">Select a local editor in Background mode. Forward AnyDesk TCP port 47762 to 127.0.0.1:47762 on this PC.</div></div>
-      <div class="remote-controls">
-        <input class="remote-code" id="remoteReceiveCode" type="text" readonly hidden aria-label="Receiving code">
-        <button type="button" class="btn" id="remoteReceiveBtn">Start receiving</button>
-      </div>
-    </div>
     <div class="section">About</div>
     <div class="stack">
       <div class="card setting"><div class="about"><div><div>Human Typer</div><div class="caption">Version <!--VERSION--></div><div class="caption">Close hides the window. Click the tray icon to reopen; right-click → Exit to quit.</div></div></div></div>
@@ -1027,7 +1012,6 @@ function renderTargetHint() {
   const hint = $("#targetHint");
   const blocked = !focusMode && S.target && targetStatus?.focusTarget === S.target.id;
   const issue = !focusMode && (S.target?.backgroundIssue || (blocked && targetStatus.detail));
-  $("#remoteSend").hidden = !anydesk || active;
   $("#focusTargetBtn").hidden = anydesk || !issue || active;
   $("#startBtn").disabled = Boolean(anydesk && !active);
   if (blocked && active) {
@@ -1256,7 +1240,6 @@ window.HT = {
       if (e.kind === "status") onStatus(e);
       else if (e.kind === "progress") onProgress(e);
       else if (e.kind === "started") { S.liveText = e.text; S.liveMark = -1; renderLive(0); }
-      else if (e.kind === "remoteDraft") editor.value = e.text;
       else if (e.kind === "pv") onPreviewOps(e.ops);
       else if (e.kind === "pvprogress" && PV.open) {
         $("#pvPct").textContent = `${Math.floor(e.done / e.total * 100)}%`;
@@ -1304,58 +1287,6 @@ function wire() {
     if (!r.ok && r.message && !r.focusTarget) toast(r.message, "warning");
     if (!editor.value.trim()) editor.focus();
   };
-  $("#remoteSend").onsubmit = async event => {
-    event.preventDefault();
-    if (event.currentTarget.hidden || !S.target || ACTIVE.has(S.state)) return;
-    if (!editor.value) {
-      toast("Add text to the draft first.", "warning");
-      editor.focus();
-      return;
-    }
-    const button = $("#remoteSendBtn");
-    if (button.disabled) return;
-    const field = $("#remoteSendCode");
-    button.disabled = true;
-    try {
-      const result = await api.send_remote_draft(S.target.id, field.value, editor.value);
-      if (!result.ok) toast(result.message, "warning", "Remote typing could not start");
-      else {
-        field.value = "";
-        toast("Use Human Typer on the remote PC to pause or stop.", "success", "Remote background typing started");
-      }
-    } catch {
-      toast("Check the remote PC before trying again.", "warning", "Remote start unconfirmed");
-    } finally {
-      button.disabled = false;
-    }
-  };
-  const receiveButton = $("#remoteReceiveBtn");
-  const receiveCode = $("#remoteReceiveCode");
-  const showReceiver = ({ code }) => {
-    receiveCode.value = code;
-    receiveCode.hidden = !code;
-    receiveButton.textContent = code ? "Stop receiving" : "Start receiving";
-    $("#remoteReceiveStatus").textContent = code
-      ? "Enter this code in the local copy of Human Typer. Receiving ends after 10 minutes or when the target changes."
-      : "Select a local editor in Background mode. Forward AnyDesk TCP port 47762 to 127.0.0.1:47762 on this PC.";
-  };
-  receiveButton.onclick = async () => {
-    receiveButton.disabled = true;
-    try {
-      const result = receiveCode.hidden ? await api.receive_drafts() : await api.stop_receiving_drafts();
-      if (result.ok === false) toast(result.message, "warning", "Could not start receiving");
-      else showReceiver(result);
-    } catch {
-      toast("Try again from the remote PC.", "warning", "Remote typing unavailable");
-    } finally {
-      receiveButton.disabled = false;
-    }
-  };
-  receiveCode.onclick = () => receiveCode.select();
-  setInterval(async () => {
-    if (!api || receiveCode.hidden || receiveButton.disabled) return;
-    try { showReceiver(await api.draft_receiver_state()); } catch {}
-  }, 2000);
   $("#focusTargetBtn").onclick = async e => {
     const button = e.currentTarget;
     const target = S.target;
