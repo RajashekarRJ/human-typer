@@ -11,7 +11,7 @@ from humantyper.engine import Profile
 from humantyper.keyboard import MAPVK_VK_TO_VSC_EX, VK_BACK, VK_RETURN, VK_SHIFT
 from humantyper.runner import TargetUnavailable, TypingSession
 from humantyper.targeting import (
-    ANYDESK_BACKGROUND_ISSUE, BackgroundSink, ChromiumBackgroundSink, GUITHREADINFO,
+    ANYDESK_BACKGROUND_ISSUE, VMWARE_BACKGROUND_ISSUE, BackgroundSink, ChromiumBackgroundSink, GUITHREADINFO,
     JumpDesktopBackgroundSink, TelegramBackgroundSink, WindowTarget, capture_jump_input, is_jump_desktop,
     BACKSPACE_KEY_FLAGS, ENTER_KEY_FLAGS, KEYUP_FLAGS, REMOTE_KEY_GAP, REMOTE_SPACE_MIN_HOLD, SHIFT_KEY_FLAGS,
     VK_LSHIFT,
@@ -267,7 +267,18 @@ class BackgroundRoutingTests(unittest.TestCase):
         events = list(session.events.queue)
         self.assertEqual(events[-1][:2], ("state", "done"))
 
-class AnyDeskTargetTests(unittest.TestCase):
+class RemoteViewerTargetTests(unittest.TestCase):
+    def test_vmware_workstation_offers_focus_before_looking_for_an_input_field(self):
+        target = WindowTarget(10, 1, 100, "Win10 - VMware Workstation")
+        with patch("humantyper.winicons.process_path", return_value=r"C:\VMware\vmware.exe"), \
+                patch("humantyper.targeting.application_icon", return_value=""), \
+                patch("humantyper.targeting._window_text", return_value=""):
+            self.assertEqual(target.background_issue(), VMWARE_BACKGROUND_ISSUE)
+            description = target.describe()
+        self.assertTrue(description["vmware"])
+        self.assertFalse(description["anyDesk"])
+        self.assertEqual(description["backgroundIssue"], VMWARE_BACKGROUND_ISSUE)
+
     def test_anydesk_detection_supports_portable_clients(self):
         anydesk = WindowTarget(10, 1, 100, "Remote session - AnyDesk")
         notepad = WindowTarget(20, 2, 200, "AnyDesk notes - Notepad")

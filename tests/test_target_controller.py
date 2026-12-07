@@ -4,7 +4,9 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from humantyper.app import Api, Controller
-from humantyper.targeting import ANYDESK_BACKGROUND_ISSUE, BackgroundInputUnavailable, is_anydesk_window
+from humantyper.targeting import (
+    ANYDESK_BACKGROUND_ISSUE, VMWARE_BACKGROUND_ISSUE, BackgroundInputUnavailable, is_anydesk_window,
+)
 from humantyper.engine import Profile
 from humantyper import profiles
 
@@ -128,6 +130,26 @@ class TargetControllerTests(unittest.TestCase):
         background.assert_not_called()
         keyboard.assert_not_called()
         session.assert_not_called()
+
+    def test_vmware_background_start_blocked_until_explicit_focus_run(self):
+        self.c.target = self.target
+        self.target.background_issue.return_value = VMWARE_BACKGROUND_ISSUE
+        values = Profile().to_dict()
+        api = Api(self.c)
+        with patch("humantyper.app.BackgroundSink") as background, \
+                patch("humantyper.app.KeyboardSink") as keyboard, \
+                patch("humantyper.app.TypingSession") as session:
+            result = api.start("hello", values)
+            self.assertEqual(result, {"ok": False, "message": VMWARE_BACKGROUND_ISSUE,
+                                      "focusTarget": self.target.token})
+            keyboard.assert_not_called()
+            session.assert_not_called()
+            self.assertTrue(api.start_focus_target(self.target.token, "hello", values)["ok"])
+        background.assert_not_called()
+        self.assertIs(keyboard.call_args.kwargs["target"], self.target)
+        self.assertTrue(session.call_args.kwargs["guard_focus"])
+        self.assertEqual(self.c.session_mode, "foreground")
+        self.assertEqual(self.c.store.settings["delivery_mode"], "background")
 
     def test_focus_mode_detects_anydesk_from_captured_foreground(self):
         self.c.target = self.target

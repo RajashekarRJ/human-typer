@@ -57,6 +57,8 @@ This works with compatible native text controls. Human Typer reports **Backgroun
 
 **AnyDesk:** Background typing through AnyDesk is unsupported. Use a compatible local app as the Background mode target.
 
+**VMware Workstation and Player:** To type into the guest, select **Start VMware Focus run** and click the guest’s text field during the countdown. Choose **Focus mode · real keys** in the mode picker to start future runs with the configured shortcut while the VM has focus.
+
 **Discord and Chromium:** Click the composer once, then start in **Background text**. Keep the same conversation or tab selected. Use a separate app while it runs, as another window from the same Chromium process can share the target’s input queue. You can minimize Human Typer while it types. If you minimize the destination, restore it from the taskbar to continue from the pending character.
 
 **Chrome Remote Desktop:** Select the Chrome window with the connected session and click the input field on the remote desktop before starting. Background mode sends key presses through the session for characters your local layout can type directly. It leaves a short gap between keys and holds Space a little longer to give the remote connection time to process it. Match the local and remote keyboard layouts so key positions produce the intended characters.

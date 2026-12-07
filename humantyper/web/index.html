@@ -1006,6 +1006,7 @@ function renderTargetHint() {
   const focusMode = S.settings.delivery_mode === "foreground";
   const active = ACTIVE.has(S.state);
   const anydesk = !focusMode && S.target?.anyDesk;
+  const vmware = !focusMode && S.target?.vmware;
   $("#deliveryMode").setValue(S.settings.delivery_mode || "background");
   $("#targetLabel").hidden = focusMode;
   $("#targetWindow").hidden = focusMode;
@@ -1013,7 +1014,8 @@ function renderTargetHint() {
   const blocked = !focusMode && S.target && targetStatus?.focusTarget === S.target.id;
   const issue = !focusMode && (S.target?.backgroundIssue || (blocked && targetStatus.detail));
   $("#focusTargetBtn").hidden = anydesk || !issue || active;
-  $("#startBtn").disabled = Boolean(anydesk && !active);
+  $("#focusTargetBtn").textContent = vmware ? "Start VMware Focus run" : "Use Focus mode for this run";
+  $("#startBtn").disabled = Boolean((anydesk || vmware) && !active);
   if (blocked && active) {
     hint.dataset.tone = "";
     hint.textContent = targetStatus.detail;

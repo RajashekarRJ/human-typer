@@ -65,7 +65,7 @@ class VMwareHotkeyTests(unittest.TestCase):
     def test_renewal_moves_the_hook_ahead_of_new_grabs_and_releases_it_on_exit(self):
         self.listener._console = (None, 0)
         with patch("humantyper.hotkeys.foreground_window", return_value=(10, 20, 30)), \
-                patch("humantyper.hotkeys.process_path", return_value=r"C:\VMware\vmware.exe"), \
+                patch("humantyper.winicons.process_path", return_value=r"C:\VMware\vmware.exe"), \
                 patch("humantyper.hotkeys.user32.SetWindowsHookExW", side_effect=[100, 200]) as install, \
                 patch("humantyper.hotkeys.user32.UnhookWindowsHookEx") as uninstall:
             self.listener._refresh_console_hook()

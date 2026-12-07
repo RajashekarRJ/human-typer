@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 
 from .keyboard import MAPVK_VK_TO_CHAR, MAPVK_VK_TO_VSC_EX, VK_BACK, VK_RETURN, VK_SHIFT, VK_TAB, user32
 from .runner import TargetUnavailable
-from .winicons import application_icon, process_path
+from .winicons import application_icon, is_vmware_console, process_path
 
 GA_ROOT = 2
 WM_ACTIVATE = 0x0006
@@ -43,6 +43,7 @@ JUMP_SHIFT_SETTLE = 0.055
 VK_LSHIFT = 0xA0
 KEYBOARD_STATE = ctypes.c_ubyte * 256
 ANYDESK_BACKGROUND_ISSUE = "Background mode does not support AnyDesk. Select a compatible local app."
+VMWARE_BACKGROUND_ISSUE = "VMware needs Focus mode. Start a Focus run, then click the text field inside the VM."
 ENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
 
@@ -159,14 +160,17 @@ class WindowTarget:
                     and _identity(self.hwnd) == (self.pid, self.tid))
 
     def background_issue(self) -> str | None:
+        if is_vmware_console(self.pid):
+            return VMWARE_BACKGROUND_ISSUE
         return ANYDESK_BACKGROUND_ISSUE if is_anydesk_window(self.hwnd, self.pid, self.title) else None
 
     def describe(self) -> dict:
-        anydesk = is_anydesk_window(self.hwnd, self.pid, self.title)
+        issue = self.background_issue()
         return {"id": self.token, "label": f"{self.title} (PID {self.pid})",
                 "icon": application_icon(self.pid), "chromium": is_chromium(self),
                 "jumpDesktop": is_jump_desktop(self),
-                "anyDesk": anydesk, "backgroundIssue": ANYDESK_BACKGROUND_ISSUE if anydesk else None}
+                "anyDesk": issue == ANYDESK_BACKGROUND_ISSUE, "vmware": issue == VMWARE_BACKGROUND_ISSUE,
+                "backgroundIssue": issue}
 
     def focused_input(self) -> int | None:
         info = GUITHREADINFO(cbSize=ctypes.sizeof(GUITHREADINFO))

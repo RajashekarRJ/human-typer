@@ -9,11 +9,10 @@ from __future__ import annotations
 import ctypes
 import threading
 from ctypes import wintypes
-from pathlib import Path
 from typing import Callable
 
 from .keyboard import INJECTED_TAG, foreground_window
-from .winicons import process_path
+from .winicons import is_vmware_console
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -28,7 +27,6 @@ WM_QUIT = 0x0012
 WM_TIMER = 0x0113
 WH_KEYBOARD_LL = 13
 LLKHF_UP = 0x80
-VMWARE_CONSOLES = {"vmware.exe", "vmplayer.exe", "vmware-kvm.exe", "vmware-remotemks.exe"}
 VMWARE_HOOK_INTERVAL_MS = 250
 MODIFIER_KEYS = {
     0xA0: MOD_SHIFT, 0xA1: MOD_SHIFT,
@@ -152,7 +150,7 @@ class HotkeyListener(threading.Thread):
         foreground = (None, 0)
         if self._focus_mode and self._focus_mode():
             hwnd, pid, _ = foreground_window()
-            if hwnd and (self._console == (hwnd, pid) or Path(process_path(pid)).name.casefold() in VMWARE_CONSOLES):
+            if hwnd and (self._console == (hwnd, pid) or is_vmware_console(pid)):
                 foreground = hwnd, pid
         self._console = foreground
         if foreground[0]:

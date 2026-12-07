@@ -7,6 +7,7 @@ import struct
 import zlib
 from ctypes import wintypes
 from functools import lru_cache
+from pathlib import Path
 
 user = ctypes.WinDLL("user32", use_last_error=True)
 kernel = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -130,3 +131,9 @@ def process_path(pid: int) -> str:
 
 def application_icon(pid: int) -> str:
     return _file_icon(process_path(pid))
+
+
+def is_vmware_console(pid: int) -> bool:
+    return Path(process_path(pid)).name.casefold() in {
+        "vmware.exe", "vmplayer.exe", "vmware-kvm.exe", "vmware-remotemks.exe",
+    }
