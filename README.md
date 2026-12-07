@@ -1,6 +1,13 @@
 # Human Typer
 
-A Windows desktop app with a **human typing rhythm**, automatic focus capture and background text delivery for compatible applications.
+Human Typer is a **Windows auto typer** for text and code. Paste a draft, choose a typing profile, and have the app type it into another Windows application at your chosen speed.
+
+[Get started](#run) · [Screenshots](#screenshots) · [Supported apps](#background-compatibility)
+
+- **Background mode** sends text to a compatible window, such as Notepad, while you work in another app.
+- **Focus mode** sends real keystrokes to your chosen window and pauses when focus leaves it.
+- **Typing profiles** let you adjust speed, pauses, rhythm, and simulated typos. Preview a run inside Human Typer before sending any keys.
+- **Global hotkeys** let you start, pause, resume, or stop a run. A separate code input mode handles indentation.
 
 ## Screenshots
 
