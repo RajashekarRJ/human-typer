@@ -2,12 +2,18 @@
 
 Human Typer is a **Windows auto typer** for text and code. Paste a draft, choose a typing profile, and have the app type it into another Windows application at your chosen speed.
 
-[Get started](#run) · [Screenshots](#screenshots) · [Supported apps](#background-compatibility)
+[Get started](#run) · [Screenshots](#screenshots) · [Supported apps](#background-compatibility) · [AI training](#ai-training-and-assessment-workflows)
 
 - **Background mode** sends text to a compatible window, such as Notepad, while you work in another app.
 - **Focus mode** sends real keystrokes to your chosen window and pauses when focus leaves it.
 - **Typing profiles** let you adjust speed, pauses, rhythm, and simulated typos. Preview a run inside Human Typer before sending any keys.
 - **Global hotkeys** let you start, pause, resume, or stop a run. A separate code input mode handles indentation.
+
+## AI training and assessment workflows
+
+Preparing for the [DataAnnotation Starter Assessment](https://www.dataannotation.tech/faqs) or a [Handshake AI assessment](https://ai-support.joinhandshake.com/articles/41129932721431)? Draft your own practice responses, then use Human Typer to rehearse text entry in a local editor at a pace you choose.
+
+For AI training work such as data annotation or model evaluation, Human Typer can type feedback, annotation notes, and written evaluations you have drafted into compatible text fields. Use automated text entry on live tasks and assessments only when their instructions explicitly allow it.
 
 ## Screenshots
 
