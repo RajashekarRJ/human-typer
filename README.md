@@ -108,6 +108,7 @@ Both delivery modes use the configured typo rate and notice delay; simulated mis
 
 - **Real-key mode:** characters use Win32 `SendInput` with the captured window's keyboard layout. Caps Lock is taken into account. Emoji and accented characters can use Unicode key events.
 - **Focus checks in real-key mode:** switching windows pauses typing. Resume only in the window captured for that run. Windows foreground input cannot provide an atomic focus-and-send guarantee; use background mode for isolated delivery to compatible controls.
+- **VMware Workstation and Player:** Focus mode can handle Human Typer shortcuts before VMware's keyboard grab when Windows receives the key. If the guest owns the keyboard directly, start the run from Human Typer and focus the VM during the countdown.
 - **Modifier keys in real-key mode:** typing waits while you hold Ctrl, Alt, Win or Shift, then rechecks focus before continuing.
 - **Shift+Enter for new lines:** for chat apps where Enter sends the message.
 - **Code input:** matches the reported destination’s basic auto-indent and two-column Tab stops. It types indentation differences only, with no caret/accessibility checks or line deletion. Blank lines are left to the editor. Editors using other Tab widths or different auto-indent rules require corresponding behavior; there is no universal way to infer those settings using keystrokes alone. Literal source tabs represent four source columns.

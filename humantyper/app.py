@@ -316,7 +316,13 @@ class Controller:
         callbacks = {"hotkey_toggle": lambda: self.hotkey_q.put("toggle"),
                      "hotkey_stop": lambda: self.hotkey_q.put("stop"),
                      "hotkey_visibility": lambda: self.hotkey_q.put("visibility")}
-        listener = HotkeyListener([(config[a]["mods"], config[a]["vk"], callbacks[a]) for a in HOTKEY_ACTIONS])
+
+        def focus_mode() -> bool:
+            mode = self.session_mode if self.session is not None else self.store.settings["delivery_mode"]
+            return mode == "foreground"
+
+        listener = HotkeyListener([(config[a]["mods"], config[a]["vk"], callbacks[a]) for a in HOTKEY_ACTIONS],
+                                  focus_mode=focus_mode)
         listener.start()
         listener.ready.wait(2)
         self.hotkeys = listener

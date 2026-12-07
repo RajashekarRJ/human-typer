@@ -1,9 +1,11 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, call, patch
 
 from humantyper import profiles
-from humantyper.hotkeys import MOD_ALT, MOD_CONTROL, MOD_SHIFT, HotkeyListener, validate
+from humantyper.hotkeys import LLKHF_UP, MOD_ALT, MOD_CONTROL, MOD_SHIFT, HotkeyListener, KeyboardEvent, validate
+from humantyper.keyboard import INJECTED_TAG
 
 F13, F14, F15, F16, F17 = 0x7C, 0x7D, 0x7E, 0x7F, 0x80
 ALL = MOD_CONTROL | MOD_ALT | MOD_SHIFT  # unusual combos that nothing else should own
@@ -22,6 +24,57 @@ class ValidateTests(unittest.TestCase):
         self.assertIsNotNone(validate(MOD_SHIFT, 0x41))           # Shift+A is just a capital A
         self.assertIsNotNone(validate(0, 0x7B))                   # F12 is reserved
         self.assertIsNotNone(validate(MOD_CONTROL, 0x11))         # modifier on its own
+
+
+class VMwareHotkeyTests(unittest.TestCase):
+    def setUp(self):
+        self.enabled = Mock(return_value=True)
+        self.listener = HotkeyListener([], focus_mode=self.enabled)
+        self.listener._console = (10, 20)
+        self.callback = Mock()
+        self.listener._registered[0, 0x78] = self.callback
+
+    def test_vmware_shortcut_is_consumed_once_per_press(self):
+        with patch("humantyper.hotkeys.foreground_window", return_value=(10, 20, 30)):
+            self.assertTrue(self.listener._on_key(KeyboardEvent(vkCode=0x78)))
+            self.assertTrue(self.listener._on_key(KeyboardEvent(vkCode=0x78)))
+            self.callback.assert_called_once()
+            self.assertTrue(self.listener._on_key(KeyboardEvent(vkCode=0x78, flags=LLKHF_UP)))
+            self.assertTrue(self.listener._on_key(KeyboardEvent(vkCode=0x78)))
+            self.assertEqual(self.callback.call_count, 2)
+
+    def test_other_modes_windows_keys_and_own_input_pass_through(self):
+        with patch("humantyper.hotkeys.foreground_window", return_value=(11, 22, 33)) as foreground:
+            self.assertFalse(self.listener._on_key(KeyboardEvent(vkCode=0x78)))
+            foreground.return_value = (10, 20, 30)
+            self.assertFalse(self.listener._on_key(KeyboardEvent(vkCode=0x41)))
+            self.assertFalse(self.listener._on_key(KeyboardEvent(vkCode=0x78, dwExtraInfo=INJECTED_TAG)))
+            self.enabled.return_value = False
+            self.assertFalse(self.listener._on_key(KeyboardEvent(vkCode=0x78)))
+        self.callback.assert_not_called()
+
+    def test_modifiers_must_match_the_registered_shortcut(self):
+        with patch("humantyper.hotkeys.foreground_window", return_value=(10, 20, 30)):
+            self.assertFalse(self.listener._on_key(KeyboardEvent(vkCode=0xA3)))
+            self.assertFalse(self.listener._on_key(KeyboardEvent(vkCode=0x78)))
+            self.callback.assert_not_called()
+            self.listener._registered[MOD_CONTROL, 0x78] = self.callback
+            self.assertTrue(self.listener._on_key(KeyboardEvent(vkCode=0x78)))
+            self.callback.assert_called_once()
+
+    def test_renewal_moves_the_hook_ahead_of_new_grabs_and_releases_it_on_exit(self):
+        self.listener._console = (None, 0)
+        with patch("humantyper.hotkeys.foreground_window", return_value=(10, 20, 30)), \
+                patch("humantyper.hotkeys.process_path", return_value=r"C:\VMware\vmware.exe"), \
+                patch("humantyper.hotkeys.user32.SetWindowsHookExW", side_effect=[100, 200]) as install, \
+                patch("humantyper.hotkeys.user32.UnhookWindowsHookEx") as uninstall:
+            self.listener._refresh_console_hook()
+            self.listener._refresh_console_hook()
+            self.enabled.return_value = False
+            self.listener._refresh_console_hook()
+        self.assertEqual(install.call_count, 2)
+        self.assertEqual(uninstall.call_args_list, [call(100), call(200)])
+        self.assertIsNone(self.listener._hook)
 
 
 class ControllerHotkeyTests(unittest.TestCase):
