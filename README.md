@@ -40,10 +40,14 @@ Use your own drafts to practice for the [DataAnnotation Starter Assessment](http
 
 ## Run
 
-On Windows with Microsoft Edge WebView2 installed, open your built `HumanTyper.exe` or run from source with Python 3.10 or later.
+Human Typer requires Windows and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section). If you already built `HumanTyper.exe`, double-click it to launch.
+
+To run from source, open PowerShell with Git and Python 3.10 or later installed.
 
 ```powershell
-pip install -r requirements.txt
+git clone https://github.com/RajashekarRJ/human-typer.git
+cd human-typer
+python -m pip install -r requirements.txt
 python -m humantyper
 ```
 
