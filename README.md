@@ -1,5 +1,7 @@
 # Human Typer
 
+[![Windows tests](https://github.com/RajashekarRJ/human-typer/actions/workflows/windows-tests.yml/badge.svg?branch=master)](https://github.com/RajashekarRJ/human-typer/actions/workflows/windows-tests.yml)
+
 Human Typer is a **Windows auto typer** for text and code. Give it a draft, choose a typing pace, and send the draft as keystrokes to another Windows app.
 
 [See it in action](#screenshots) · [Run on Windows](#run) · [Supported apps](#background-compatibility) · [AI training](#ai-training-and-assessment-workflows)
