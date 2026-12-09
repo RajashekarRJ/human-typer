@@ -51,6 +51,14 @@ python -m pip install -r requirements.txt
 python -m humantyper
 ```
 
+### Check your setup in Notepad
+
+1. Open a blank Notepad tab and enter a short test draft in Human Typer, such as `Hello from Human Typer.`
+2. Choose **Focus mode** and click **Start typing**. Click the blank Notepad document during the countdown.
+3. Confirm the text appears in Notepad. Press **F10** if you need to stop the run.
+
+If nothing appears, make sure the Notepad document has focus and try again. Once the local test works, check the [compatibility guide](docs/usage.md#background-compatibility) before choosing a different target.
+
 ## Background compatibility
 
 **Background mode** works with compatible input fields while you use another app. Select the target window and click its text field before starting. Each newline sends Enter, which may submit text in a chat app.
