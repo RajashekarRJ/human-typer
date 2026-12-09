@@ -42,13 +42,14 @@ Use your own drafts to practice for the [DataAnnotation Starter Assessment](http
 
 Human Typer requires Windows and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section). If you already built `HumanTyper.exe`, double-click it to launch.
 
-To run from source, open PowerShell with Git and Python 3.10 or later installed.
+To run from source, open PowerShell with Git and Python 3.10 or later installed. Create a project-local virtual environment so installing Human Typer does not change the packages used by your other Python projects.
 
 ```powershell
 git clone https://github.com/RajashekarRJ/human-typer.git
 cd human-typer
-python -m pip install -r requirements.txt
-python -m humantyper
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m humantyper
 ```
 
 ### Check your setup in Notepad
@@ -69,19 +70,19 @@ See the [compatibility guide](docs/usage.md#background-compatibility) for Notepa
 
 ## Development
 
-After installing the project dependencies, run the tests from the repository root on Windows.
+After completing the source setup, run the tests from the repository root on Windows with the same Python environment.
 
 ```powershell
-python -m unittest discover -s tests
+.\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 
 ### Build the Windows executable
 
-Run these commands from the repository root on Windows.
+After completing the source setup, run these commands from the repository root on Windows.
 
 ```powershell
-python -m pip install -r requirements.txt PyInstaller
-python build.py
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt PyInstaller
+.\.venv\Scripts\python.exe build.py
 ```
 
 The build creates `dist/HumanTyper.exe`. Launch it on a Windows machine with the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section) installed.
