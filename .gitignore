@@ -8,3 +8,5 @@ __pycache__/
 /*.exe
 /*.rar
 /*.csv
+
+/.venv/
